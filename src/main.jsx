@@ -116,6 +116,9 @@ function Reveal({ children, delay = 0 }) {
 function App() {
   const [resumeDialogOpen, setResumeDialogOpen] = useState(false);
   const [resumeIntroComplete, setResumeIntroComplete] = useState(false);
+  const [resumeSubmitting, setResumeSubmitting] = useState(false);
+  const [resumeSubmitError, setResumeSubmitError] = useState("");
+  const [resumeLocalPreview, setResumeLocalPreview] = useState(false);
   const [theme, setTheme] = useState(() => {
     const savedTheme = window.localStorage.getItem("portfolio-theme");
     return savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -154,9 +157,33 @@ function App() {
     };
   }, [resumeDialogOpen]);
 
-  function handleResumeSubmit(event) {
+  async function handleResumeSubmit(event) {
     event.preventDefault();
-    setResumeIntroComplete(true);
+    const formData = new FormData(event.currentTarget);
+    formData.set("form-name", "resume-request");
+
+    if (import.meta.env.DEV) {
+      setResumeLocalPreview(true);
+      setResumeIntroComplete(true);
+      return;
+    }
+
+    setResumeSubmitting(true);
+    setResumeSubmitError("");
+    try {
+      const response = await fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(formData).toString()
+      });
+      if (!response.ok) throw new Error("Resume request submission failed");
+      setResumeLocalPreview(false);
+      setResumeIntroComplete(true);
+    } catch {
+      setResumeSubmitError("We couldn't send your details. Please try again.");
+    } finally {
+      setResumeSubmitting(false);
+    }
   }
 
   return (
@@ -185,7 +212,7 @@ function App() {
               <p className="hero-copy">I'm Rakesh, a Senior iOS Developer with <strong>7 years of experience</strong> creating reliable, intuitive and scalable mobile applications using Swift and Apple's ecosystem.</p>
               <div className="hero-actions">
                 <a className="button primary" href="#work">View My Work <ArrowUpRight size={17}/></a>
-                <button className="button secondary" type="button" onClick={() => { setResumeIntroComplete(false); setResumeDialogOpen(true); }}><Download size={16}/> View Resume</button>
+                <button className="button secondary" type="button" onClick={() => { setResumeIntroComplete(false); setResumeSubmitError(""); setResumeDialogOpen(true); }}><Download size={16}/> View Resume</button>
               </div>
               <div className="hero-meta"><span><MapPin size={15}/> Pune, India</span><span><Smartphone size={15}/> iOS · Swift · SwiftUI</span></div>
             </Reveal>
@@ -267,7 +294,7 @@ function App() {
         <section className="section contact-section" id="contact">
           <Reveal><div className="contact-panel"><div className="contact-glow"/><div className="section-kicker">07 / CONTACT</div><h2>Have a good idea?<br/><span className="gradient-text">Let's build it.</span></h2><p>I'm open to conversations about Senior iOS Developer opportunities and interesting mobile products.</p><div className="contact-actions"><a className="button primary" href="mailto:jadhavrakesh6@gmail.com"><Mail size={16}/> Email me <ArrowUpRight size={16}/></a><a className="button secondary" href="https://www.linkedin.com/in/rakesh-jadhav-1a168879" target="_blank" rel="noreferrer"><Linkedin size={16}/> LinkedIn</a><a className="button secondary" href="https://github.com/rakesh62" target="_blank" rel="noreferrer"><Github size={16}/> GitHub</a></div><div className="contact-location"><MapPin size={15}/> Pune, Maharashtra, India</div></div></Reveal></section>
       </main>
-      {resumeDialogOpen && <div className="dialog-backdrop" onClick={event => { if (event.target === event.currentTarget) setResumeDialogOpen(false); }}><section className="resume-dialog" role="dialog" aria-modal="true" aria-labelledby="resume-dialog-title"><button className="dialog-close" type="button" onClick={() => setResumeDialogOpen(false)} aria-label="Close dialog">×</button><div className="section-kicker">BEFORE YOU CONTINUE</div><h2 id="resume-dialog-title">Quick intro before you view my resume</h2>{resumeIntroComplete ? <div className="resume-ready"><p>Thanks for the introduction. Your details stay in this browser.</p><a className="button primary" href="/Rakesh-Jadhav-iOS-Developer-Resume.pdf">Open resume <ExternalLink size={16}/></a></div> : <form onSubmit={handleResumeSubmit}><label htmlFor="visitor-name">Your Name <span>*</span></label><input id="visitor-name" name="name" type="text" autoComplete="name" required autoFocus/><label htmlFor="visitor-reason">Company / Reason for visiting <span className="optional">(Optional)</span></label><input id="visitor-reason" name="reason" type="text" autoComplete="organization"/><button className="button primary" type="submit">Continue to resume <ArrowUpRight size={16}/></button></form>}</section></div>}
+      {resumeDialogOpen && <div className="dialog-backdrop" onClick={event => { if (event.target === event.currentTarget) setResumeDialogOpen(false); }}><section className="resume-dialog" role="dialog" aria-modal="true" aria-labelledby="resume-dialog-title"><button className="dialog-close" type="button" onClick={() => setResumeDialogOpen(false)} aria-label="Close dialog">×</button><div className="section-kicker">BEFORE YOU CONTINUE</div><h2 id="resume-dialog-title">Quick intro before you view my resume</h2>{resumeIntroComplete ? <div className="resume-ready"><p aria-live="polite">{resumeLocalPreview ? "Local preview only: your details were not sent or emailed. On the deployed site, Netlify will process this request." : "Your introduction was submitted. You can now open the resume."}</p><a className="button primary" href="/Rakesh-Jadhav-iOS-Developer-Resume.pdf">Open resume <ExternalLink size={16}/></a></div> : <form name="resume-request" method="POST" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleResumeSubmit}><input type="hidden" name="form-name" value="resume-request"/><div className="resume-honeypot" aria-hidden="true"><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off"/></label></div><p className="resume-notice">Your name and optional reason will be sent to {"jadhavrakesh6@gmail.com"} when this form is submitted.</p><label htmlFor="visitor-name">Your Name <span>*</span></label><input id="visitor-name" name="name" type="text" autoComplete="name" required autoFocus/><label htmlFor="visitor-reason">Company / Reason for visiting <span className="optional">(Optional)</span></label><input id="visitor-reason" name="reason" type="text" autoComplete="organization"/><p className="resume-submit-error" role="alert">{resumeSubmitError}</p><button className="button primary" type="submit" disabled={resumeSubmitting}>{resumeSubmitting ? "Sending..." : <>Continue to resume <ArrowUpRight size={16}/></>}</button></form>}</section></div>}
       <footer className="footer"><a className="brand" href="#home"><span className="brand-mark">RJ</span><span>Rakesh Jadhav</span></a><span>Designed & built with care · © {new Date().getFullYear()}</span><a href="#home" className="back-top">Back to top ↑</a></footer>
     </>
   );

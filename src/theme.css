@@ -401,6 +401,36 @@ body {
 	gap: 10px;
 }
 
+.resume-notice {
+	margin: 0 0 4px;
+	color: var(--text-muted);
+	font-size: 11px;
+	line-height: 1.55;
+}
+
+.resume-submit-error {
+	margin: 0;
+	color: #dc2626;
+	font-size: 12px;
+}
+
+.resume-submit-error:empty {
+	display: none;
+}
+
+.resume-honeypot {
+	position: absolute;
+	left: -10000px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+.resume-dialog form .button:disabled {
+	opacity: 0.7;
+	cursor: progress;
+}
+
 .resume-ready p {
 	margin: 0 0 18px;
 	color: var(--text-muted);

@@ -9,6 +9,13 @@
   </head>
   <body>
     <div id="root"></div>
+    <form name="resume-request" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="resume-request" />
+      <input type="hidden" name="subject" value="Resume request from portfolio" />
+      <input type="text" name="name" />
+      <input type="text" name="reason" />
+      <input type="text" name="bot-field" />
+    </form>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
